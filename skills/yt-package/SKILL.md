@@ -24,7 +24,7 @@ python3 skills/yt-package/thumbcheck.py draft.png --preview /tmp/thumb_mobile.pn
 
 ## Before you write
 
-1. Read `~/.claude/youtube/voice.md` if it exists. That is the user's voice profile: how they talk
+1. Run `python3 tools/config.py paths` and read the resolved `voice.md` (`$YT_SKILL_HOME/voice.md`, `./.youtube/voice.md`, `~/.config/yt-agent-skill/voice.md`, or `~/.claude/youtube/voice.md`) if it exists. That is the user's voice profile: how they talk
    on camera, the words they never use, who they are talking to, what they will not claim. If it
    does not exist, ask for **three of their own videos**, read or transcribe them (using
    `python3 tools/fetch.py transcript "<URL>" -o /tmp/v.vtt`), infer the voice, and write the file.
@@ -56,6 +56,10 @@ When drafting from scratch, generate ten titles, run them all through `skills/yt
 and show the user the top three with their scores and specific issues. For the winner, write the
 thumbnail brief: the expression/subject, the framing, the three words (if any), and what the
 background must do to hold contrast in both dark-mode and light-mode feeds.
+
+## Consult channel memory
+
+Run `python3 tools/memory.py recommend` before ranking titles. Weight title/thumbnail patterns that exceeded the channel's median CTR in `history.json`.
 
 ## The gate
 

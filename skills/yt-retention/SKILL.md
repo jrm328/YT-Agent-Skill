@@ -42,6 +42,10 @@ Never prescribe the same fix for all three:
 3. **SLIDE** - steady bleed rate across the middle. A flat slide is pacing, not a single bad line.
    Cut 15-20% of the middle runtime on the next video rather than rewriting individual sentences.
 
+## Log back to channel memory
+
+After diagnosing a retention export, offer to log the video's hook leak (`100 - hook_leak` as `--ret30`), CTR, and views via `python3 tools/memory.py log --title "..." --ret30 ...` so `/yt-script` and `/yt-package` learn from this upload.
+
 ## The gate
 
 Nothing here publishes. This skill diagnoses and writes concrete changes for the next upload (or a

@@ -21,7 +21,7 @@ python3 skills/yt-script/hookscore.py --hook "..." --format essay        # 15-60
 
 ## Before you write
 
-1. Read `~/.claude/youtube/voice.md` if it exists. That is the user's voice profile: sentence
+1. Run `python3 tools/config.py paths` and read the resolved `voice.md` (`$YT_SKILL_HOME/voice.md`, `./.youtube/voice.md`, `~/.config/yt-agent-skill/voice.md`, or `~/.claude/youtube/voice.md`) if it exists. That is the user's voice profile: sentence
    cadence, banned buzzwords, target viewer, and claims they refuse to make. If it does not exist,
    ask for **three of their own videos**, pull their captions with
    `python3 tools/fetch.py transcript "<URL>" -o /tmp/v.vtt`, infer the voice, and write the file.
@@ -46,6 +46,10 @@ python3 skills/yt-script/hookscore.py --hook "..." --format essay        # 15-60
 - **Mark visual cues inline** (`[ON SCREEN: ...]`, `[CUT TO: ...]`) whenever a silent beat or B-roll
   proof carries the point better than talking.
 - **Re-hook at every major transition** by closing one loop only after opening the next question.
+
+## Consult channel memory
+
+Run `python3 tools/memory.py recommend --format long` (matching the target format). If past videos are logged in `history.json`, favor hook formulas that beat the creator's own median 30-second retention and avoid repeating formulas that consistently leaked early.
 
 ## The gate
 

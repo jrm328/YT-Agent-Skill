@@ -1,109 +1,169 @@
-# The YouTube agent skill
+# YT-Agent-Skill (Hardened v2 Fork)
 
-Eleven Claude skills that run a YouTube channel. Free, MIT, no signup, no API key, nothing to
-connect.
+[![CI](https://github.com/jrm328/YT-Agent-Skill/actions/workflows/ci.yml/badge.svg)](https://github.com/jrm328/YT-Agent-Skill/actions/workflows/ci.yml)
 
-One of them writes your script off 21 hook formulas and scores the hook before you waste a take on
-it. One lints the title and the thumbnail as a single pairing, because writing them separately is
-why half of your click surface says the same thing twice. One reads your audience-retention export
-and tells you the exact second people left and what you were saying when they did. One turns a
-transcript into an edit decision list. One finds the Shorts already hiding inside a long video. One
-goes and finds what is working in your niche and ranks it by how far each video beat its own
-channel, not by how big the channel is.
+Eleven AI agent skills and seven zero-dependency Python 3 CLI tools that help run a YouTube channel.
+Free, MIT-licensed, no signup, no API key, and nothing auto-publishing behind your back.
 
-**Nothing gets published until you do it.** These skills write. You upload.
+One skill writes your script off **25 hook and title formulas** and scores the opening by format
+(`short`, `long`, or `essay`) before you waste a take on it. One lints the title and thumbnail text
+as a single pairing so half your click surface doesn't repeat the same words. One reads your YouTube
+Studio retention export and pairs steep drop-offs with the exact lines spoken in your transcript.
+One turns a transcript into an edit decision list. One pulls transcripts, comments, and competitor
+channel baselines directly from public YouTube URLs via `yt-dlp`.
+
+**Nothing gets published until you do it.** These skills write and diagnose. You upload.
+
+---
+
+## What's Improved in This Fork
+
+Forked from [`Jakeschincariol/youtube-agent-skill`](https://github.com/Jakeschincariol/youtube-agent-skill)
+and hardened for real-world production workflows:
+
+- **Zero-API-key URL ingestion (`tools/fetch.py`):** Pull `.vtt` transcripts, top/pinned comment
+  threads, and public channel metadata straight from YouTube URLs or `@handles` using `yt-dlp` — no
+  more manual `.srt` downloads, copy-pasting comments, or hand-building competitor JSON files.
+- **Shorts vs. long-form separation:** `swipe.py` splits channel medians between Shorts (`<=60s`)
+  and long-form uploads (`>60s`) so high-view Shorts don't distort long-form outlier rankings.
+  `retention.py` automatically distinguishes Shorts CSV exports measured in seconds from `0-100%`
+  timelines and scales the opening hook window accordingly.
+- **Format-aware hook scoring & 25 archetypes:** `hookscore.py` supports `--format short|long|essay`
+  word-count bands instead of forcing long-form cold opens into a 15-second Short box, fixes
+  currency/percentage specificity matching (`$500`, `90%`), and expands `hooks.json` from 21 to 25
+  formulas with title-native tech/commentary archetypes (*The Challenger*, *The Return / Shift*,
+  *The Clampdown*, *Named Friction*).
+- **Unicode & multi-language support:** Replaced ASCII-only `[a-z]` tokenizers across `title.py`,
+  `deadair.py`, `chapters.py`, and `hookscore.py` with Unicode-aware word and CJK character handling.
+- **Core linter & parser bug fixes:**
+  - Enforced the documented **3-word thumbnail ceiling** in `title.py` (upstream let 4-word
+    thumbnails pass).
+  - Fixed `retention.py` cliff-to-transcript matching across full drop intervals and inferred
+    missing video durations from transcript cues.
+  - Fixed `deadair.py` overlapping cut double-counting, WebVTT `NOTE`/`STYLE` leakage, and deleted
+    numeric caption lines.
+  - Preserved 3-letter technical acronyms (`NAS`, `SSH`, `SQL`, `API`, `LLM`) in `chapters.py`.
+- **Automated CI test suite:** 19 `unittest` regression tests running automatically across Python
+  3.10, 3.11, and 3.12 via GitHub Actions.
+
+---
 
 ## Install
 
-Paste this into Claude:
+Paste this into Claude Code (or your local coding agent):
 
+```text
+[https://github.com/jrm328/YT-Agent-Skill](https://github.com/jrm328/YT-Agent-Skill)
+
+Install this skill pack, then confirm /yt-script works.
 ```
-https://github.com/Jakeschincariol/youtube-agent-skill
 
-Install this skill, then confirm /yt-script works.
-```
-
-Or do it yourself, in Claude Code:
+Or install manually from your terminal:
 
 ```bash
-git clone https://github.com/Jakeschincariol/youtube-agent-skill.git
-cp -r youtube-agent-skill/skills/yt-* ~/.claude/skills/
+git clone [https://github.com/jrm328/YT-Agent-Skill.git](https://github.com/jrm328/YT-Agent-Skill.git)
+mkdir -p ~/.claude/skills ~/.claude/youtube
+cp -r YT-Agent-Skill/skills/yt-* ~/.claude/skills/
+cp -n YT-Agent-Skill/templates/voice.md ~/.claude/youtube/voice.md
 ```
 
-Or as a plugin:
+*(Tip: if you are actively hacking on the repo, symlink `ln -snf "$(pwd)"/skills/yt-* ~/.claude/skills/`
+so edits take effect immediately.)*
 
+**Optional URL fetching (`yt-dlp`):** All core linters run on pure Python 3 standard library. To let
+`tools/fetch.py` pull transcripts, comments, and channel stats directly from YouTube URLs, install
+`yt-dlp` on your `PATH`:
+
+```bash
+brew install yt-dlp
 ```
-/plugin marketplace add Jakeschincariol/youtube-agent-skill
-/plugin install youtube-agent
-```
 
-Project-local instead of global: copy the same folders into your repo's `.claude/skills/`. No Claude
-Code at all? Paste any single `SKILL.md` at the top of a chat and it runs as a mode. You lose the six
-Python tools, which is most of the point of `/yt-script`, `/yt-retention` and `/yt-edit`, but the
-rest works.
+Then spend ten minutes on [`templates/voice.md`](templates/voice.md) (`~/.claude/youtube/voice.md`),
+or pass three of your own video URLs to your agent so it can fetch their transcripts with
+`tools/fetch.py` and draft your `voice.md` automatically. Every writing skill reads that file.
 
-Then spend ten minutes on [`templates/voice.md`](templates/voice.md). Copy it to
-`~/.claude/youtube/voice.md` and fill it in, or send Claude three of your own videos and say "write
-my voice.md from these". Every skill reads that file. It matters more here than anywhere else,
-because you have to say the words out loud.
+---
 
-## The eleven
+## The Eleven Skills
 
-| command | what it does |
+| Command | What it does |
 | --- | --- |
-| `/yt-script` | One idea into a script. Five hooks off [21 formulas](skills/yt-script/hooks.json), scored, then the spoken script with the retention beats marked. |
-| `/yt-package` | Title and thumbnail as one pairing, linted for truncation, duplication and vagueness. |
-| `/yt-edit` | A transcript into an edit decision list: dead air, filler cues, retakes, with timecodes. |
-| `/yt-comment` | The comment section triaged into four piles, then replies in your voice. Says which one to pin. |
-| `/yt-plan` | A week that fits the hours you actually have. One anchor, one cheap one, three Shorts. |
-| `/yt-viral` | What is working in your niche, ranked by multiple over each channel's own median. |
-| `/yt-retention` | Your retention export read properly: hook leak, the cliffs, the slide, and what to change. |
-| `/yt-shorts` | The Shorts already inside a long video, with a new first line written for each. |
-| `/yt-seo` | The description, the tags that are worth having, and the three queries this should win. |
-| `/yt-chapters` | Chapters from a transcript, validated against YouTube's own rules so they render. |
-| `/yt-audit` | The whole channel, ending in ONE fix rather than twenty. |
+| `/yt-script` | Turns an idea into a spoken script. Drafts five hooks off [25 formulas](skills/yt-script/hooks.json), scores them by format (`short`, `long`, `essay`), and marks retention beats. |
+| `/yt-package` | Writes and lints title + thumbnail text as one pairing for truncation, 3-word thumb limits, duplication, and vagueness. |
+| `/yt-edit` | Converts a `.srt`/`.vtt`/Whisper `.json` transcript (or YouTube URL) into an edit decision list: dead air, filler cues, and retakes with merged runtime totals. |
+| `/yt-comment` | Pulls or reads a comment section, triages into four piles (Questions, Corrections, Praise, Bait), drafts replies in your voice, and picks the one comment to pin. |
+| `/yt-plan` | Builds a realistic weekly upload plan around the hours you actually have. |
+| `/yt-viral` | Collects niche channels and ranks outlier videos by multiple over each channel's own format median (`long` vs. `short`). |
+| `/yt-retention` | Diagnoses YouTube Studio audience-retention CSVs: opening hook leak, steep cliffs (paired with spoken transcript lines), and mid-video pacing slide. |
+| `/yt-shorts` | Finds standalone Shorts hiding inside a long-form transcript and writes a fresh opening hook for each. |
+| `/yt-seo` | Writes the description, chapters hook, worth-having tags, and the three search queries the video can realistically win. |
+| `/yt-chapters` | Generates YouTube chapters from a transcript or URL, validated against YouTube's `00:00`, 3-chapter, and 10-second rules. |
+| `/yt-audit` | Reviews the whole channel and prescribes ONE highest-leverage fix rather than twenty. |
 
-## The six tools
+---
 
-Every one of these runs on a clean Python 3 with no dependencies. They are the reason the skills are
-not just prompts.
+## The Seven CLI Tools
+
+Every script runs on standard-library Python 3 (only `tools/fetch.py` invokes the external `yt-dlp`
+binary when fetching live URLs).
 
 ```bash
-python3 skills/yt-script/hookscore.py --hook "one line"        # 5-property hook panel
-python3 skills/yt-package/title.py --title "..." --thumb "..." # title + thumbnail linter
-python3 skills/yt-edit/deadair.py transcript.srt               # edit decision list
-python3 skills/yt-chapters/chapters.py transcript.srt          # validated chapters
-python3 skills/yt-retention/retention.py retention.csv         # where they left, and why
-python3 skills/yt-viral/swipe.py collected.json --min 2.0      # outliers by own-channel multiple
+# 0. Fetch public transcripts, channel baselines, or top comments (requires yt-dlp)
+python3 tools/fetch.py transcript "<VIDEO_URL>" -o /tmp/transcript.vtt
+python3 tools/fetch.py channel @CreatorOne @CreatorTwo --limit 25 -o /tmp/collected.json
+python3 tools/fetch.py comments "<VIDEO_URL>" --limit 50 --markdown -o /tmp/comments.md
+
+# 1. 5-property hook panel (--format short | long | essay)
+python3 skills/yt-script/hookscore.py --hook "one line" --format long
+
+# 2. Title + thumbnail pairing linter
+python3 skills/yt-package/title.py --title "Why 90% of Home Backups Fail" --thumb "CHECK YOUR DRIVE"
+
+# 3. Edit decision list from .srt, .vtt, or Whisper .json
+python3 skills/yt-edit/deadair.py /tmp/transcript.vtt --floor 0.45
+
+# 4. YouTube-validated chapter generator
+python3 skills/yt-chapters/chapters.py /tmp/transcript.vtt --target 8
+
+# 5. Studio retention leak & cliff analyzer
+python3 skills/yt-retention/retention.py retention.csv --transcript /tmp/transcript.vtt
+
+# 6. Outlier ranker by own-channel format median (--format all | long | short)
+python3 skills/yt-viral/swipe.py /tmp/collected.json --format long --min 1.5
 ```
 
-## The fine print
+---
 
-The part most packs leave out.
+## Running the Test Suite
 
-**It does not publish.** YouTube's Data API would allow it with your own OAuth, which makes this
-pack different from the LinkedIn and Instagram ones, where posting is not available at all. It is
-still not built here: every skill ends in a block you copy and a question — ship it, or change it?
-Anything that claims to run your channel unattended should be read with that distinction in mind.
+```bash
+python3 -m unittest discover -s tests -v
+```
 
-**`hookscore.py` is a heuristic, not a predictor.** The panel was built and calibrated against 74
-real short-form hooks (the first 15 seconds of auto-captions, top-8 and bottom-8 by views across
-five channels). It separates deliberately bad hooks from real ones well. It separates a given
-creator's hits from their own misses barely at all. A low score is a reason to look again; a high
-score is not a promise.
+---
 
-**The formula classifier is about the words, not the result.** When `/yt-viral` says a title used
-The Statistic, that is a judgement about the title you can see, not a claim about why the video got
-its views.
+## The Fine Print
 
-**`/yt-viral` reads, it does not scrape.** Public listings only. It never logs in as you and never
-touches your credentials.
+**It does not publish.** Every skill ends in a block you copy and a question — *ship it, or change
+it?* Anything claiming to run a channel unattended should be read with that distinction in mind.
 
-**Tags barely matter** and this pack says so instead of selling you a tag generator.
+**`hookscore.py` is a heuristic, not a predictor.** Originally calibrated on 74 short-form openings
+across five channels and extended with format profiles (`short`, `long`, `essay`), it catches weak
+or throat-clearing intros reliably, while separating a creator's own hits from their misses much
+less reliably. Treat a low score as a prompt to tighten the weakest property, not a high score as a
+guarantee.
 
-**Nothing invents a number.** If a skill wants a figure it does not have, it asks you for it or
-writes the line without it.
+**The formula classifier judges the words, not the cause.** When `/yt-viral` labels a title *The
+Challenger* or *The Statistic*, it describes the surface pattern of the title — not a causal proof of
+why the video succeeded.
 
-## Licence
+**Read-only public data.** `tools/fetch.py` and `/yt-viral` read public listings only — never a
+logged-in browser session and never your account credentials.
 
-MIT. Use it, change it, ship it.
+**Nothing invents a number.** If a skill needs a figure it does not have, it asks you for it or
+writes the line without one.
+
+## License
+
+MIT. Originally created by [Jake Schincariol](https://github.com/Jakeschincariol/youtube-agent-skill);
+hardened and extended in [`jrm328/YT-Agent-Skill`](https://github.com/jrm328/YT-Agent-Skill).

@@ -3,7 +3,8 @@ name: yt-comment
 description: >-
   Draft replies to YouTube comments in the creator's voice, triaged by which
   ones are worth answering. Use for "reply to my comments", "handle the
-  comment section", "someone asked X", or a pasted comment thread.
+  comment section", "someone asked X", a YouTube video URL, or a pasted
+  comment thread.
 ---
 
 # yt-comment
@@ -11,19 +12,26 @@ description: >-
 The comment section is a retention surface, not a chore. Replies in the first few hours are what
 decide whether a thread becomes a conversation other people read.
 
+```bash
+# If the user gives a YouTube URL instead of pasting comments manually:
+python3 tools/fetch.py comments "<VIDEO_URL>" --limit 50 --markdown -o /tmp/comments.md
+```
+
 ## Before you write
 
 1. Read `~/.claude/youtube/voice.md` if it exists. That is the user's voice profile: how they talk
    on camera, the words they never use, who they are talking to, what they will not claim. If it
-   does not exist, ask for **three of their own videos**, read or transcribe them, infer the voice,
-   and write the file. A script in the wrong voice is worse than no script, because they have to
-   read it out loud.
-2. Never invent a number, a result or a source. If a figure would strengthen it and you do not have
+   does not exist, ask for **three of their own videos**, read or transcribe them (using
+   `python3 tools/fetch.py transcript "<URL>" -o /tmp/v.vtt`), infer the voice, and write the file.
+   A reply in the wrong voice is worse than no reply.
+2. If the user provides a video URL instead of pasted text, run `tools/fetch.py comments` to pull
+   the top threads first.
+3. Never invent a number, a result or a source. If a figure would strengthen it and you do not have
    one, ask for it or write the line without it.
 
 ## Triage first, always
 
-Sort what the user pastes into four piles and say how many are in each before writing anything:
+Sort the comments into four piles and say how many are in each before writing anything:
 
 1. **Questions** - answer them. These are your next video's topics, so note the repeats.
 2. **Corrections** - if they are right, say so plainly and thank them. Never argue a fact you

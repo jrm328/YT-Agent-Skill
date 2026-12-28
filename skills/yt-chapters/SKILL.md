@@ -1,15 +1,18 @@
 ---
 name: yt-chapters
 description: >-
-  Write YouTube chapters from a transcript, validated against YouTube's own
-  rules so they actually render. Use for "add chapters", "timestamps",
-  "break this video into sections".
+  Write YouTube chapters from a transcript or YouTube URL, validated against
+  YouTube's own rules so they actually render. Use for "add chapters",
+  "timestamps", "break this video into sections".
 ---
 
 # yt-chapters
 
 ```bash
-python3 chapters.py transcript.srt --target 8
+# Optional: if given a YouTube URL instead of a local transcript file:
+python3 tools/fetch.py transcript "<VIDEO_URL>" -o /tmp/transcript.vtt
+
+python3 skills/yt-chapters/chapters.py /tmp/transcript.vtt --target 8
 ```
 
 ## The rules, which are not optional

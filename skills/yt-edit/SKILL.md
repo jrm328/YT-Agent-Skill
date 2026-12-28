@@ -1,10 +1,10 @@
 ---
 name: yt-edit
 description: >-
-  Turn a raw recording's transcript into an edit decision list - dead air,
-  filler cues and retakes, with timecodes. Use for "edit this", "cut the
-  dead space", "tighten this video", "I rambled", or any request to shorten
-  footage from a transcript.
+  Turn a raw recording's transcript (or an unlisted/public YouTube URL) into
+  an edit decision list - dead air, filler cues and retakes, with timecodes.
+  Use for "edit this", "cut the dead space", "tighten this video", "I rambled",
+  or any request to shorten footage from a transcript.
 ---
 
 # yt-edit
@@ -12,12 +12,16 @@ description: >-
 An edit decision list from a timestamped transcript. It prints the cuts. You apply them.
 
 ```bash
-python3 deadair.py transcript.srt              # srt, vtt or whisper json
-python3 deadair.py transcript.srt --floor 0.35 --json
+# Optional: pull captions straight from a public or unlisted YouTube URL first:
+python3 tools/fetch.py transcript "<VIDEO_URL>" -o /tmp/transcript.vtt
+
+python3 skills/yt-edit/deadair.py transcript.srt              # srt, vtt or whisper json
+python3 skills/yt-edit/deadair.py transcript.srt --floor 0.35 --json
 ```
 
-No transcript yet? Ask for one, or produce one first - `whisper`, `faster-whisper`, or the caption
-track YouTube generates on an unlisted upload all work. Do not guess at timings.
+No local transcript yet? If the user passes a YouTube URL, fetch the `.vtt` with `tools/fetch.py`.
+Otherwise ask for one or produce one locally with `whisper` / `faster-whisper`. Do not guess at
+timings.
 
 ## What it finds
 

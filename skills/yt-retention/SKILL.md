@@ -1,41 +1,48 @@
 ---
 name: yt-retention
 description: >-
-  Read a YouTube Studio audience-retention export and find where viewers
-  actually leave, then say what to change. Use for "why do people stop
-  watching", "my retention is bad", a pasted retention chart or CSV, or "fix
-  my pacing".
+  Diagnose audience retention drops from a YouTube Studio CSV export, pairing
+  each cliff with what was actually being said in the transcript. Use for
+  "why did people click off", "analyze my retention", "retention curve",
+  "where did viewers leave", or post-publish video diagnostics.
 ---
 
 # yt-retention
 
-The retention graph is the only honest feedback YouTube gives you. Almost nobody exports it.
-
 ```bash
-python3 retention.py retention.csv --duration 600
-python3 retention.py retention.csv --transcript transcript.srt
+# Optional: pull the published video's caption track automatically instead of exporting SRT manually:
+python3 tools/fetch.py transcript "<VIDEO_URL>" -o /tmp/transcript.vtt
+
+python3 skills/yt-retention/retention.py retention.csv --transcript /tmp/transcript.vtt
+python3 skills/yt-retention/retention.py retention.csv --duration 612 --json
+python3 skills/yt-retention/retention.py shorts_retention.csv --axis seconds --transcript /tmp/transcript.vtt
 ```
 
-Getting the file: Studio -> a video -> Analytics -> Engagement -> the audience-retention chart ->
-the download icon -> "Audience retention".
+## Getting the CSV
 
-## Three different problems
+In YouTube Studio: **Analytics -> select the video -> Engagement -> Audience retention chart ->
+download icon -> "Audience retention"**. Two numeric columns: video position (percent or seconds)
+and percentage still watching.
 
-- **HOOK LEAK** - what is lost in the first 30 seconds. Under 25% is healthy. This is always the
-  first thing to fix and it is always the first fifteen seconds of script, never the edit.
-- **CLIFFS** - single steep drops. A cliff is a moment: a topic change with no signposting, a
-  sponsor read, a long setup. With `--transcript` the tool prints what was being said there, which
-  is what makes the report actionable instead of interesting.
-- **SLIDE** - the steady bleed across the middle. A flat slide is pacing. The fix is cutting, not
-  rewriting.
+`retention.py` inspects the CSV header and step intervals automatically so Shorts exported in
+seconds (`<= 60s`) are not confused with `0-100%` timelines, and infers video duration from the
+transcript if `--duration` is omitted. Use `--axis seconds` or `--axis percent` if a headerless
+file ever needs an explicit override.
 
-## What to hand back
+## Three leaks, three different fixes
 
-Name the single biggest leak and one change for it. Not a list of five. Then, only if asked, the
-rest. And if the hook leak is healthy and the slide is flat, say the video is fine and the problem
-is packaging - send them to `/yt-package`.
+Never prescribe the same fix for all three:
+
+1. **HOOK LEAK** - viewers lost in the opening (first 30s on long-form; automatically scaled to ~20%
+   on Shorts under 90s). Under 25% lost is healthy. Over 25% means the opening failed to confirm the
+   title/thumbnail click or opened with throat-clearing.
+2. **CLIFFS** - steep single-interval drops (`> 0.8%`). With `--transcript`, the tool prints the
+   exact spoken lines spanning that drop window. Diagnose what triggered the exit: an unannounced
+   sponsor pivot, a premature wrap-up signal ("so in conclusion..."), or dead screen time.
+3. **SLIDE** - steady bleed rate across the middle. A flat slide is pacing, not a single bad line.
+   Cut 15-20% of the middle runtime on the next video rather than rewriting individual sentences.
 
 ## The gate
 
-Nothing here publishes. This skill writes and you publish. Every output ends in a block the user
-copies, and the last line of every run is the question: **ship it, or change it?**
+Nothing here publishes. This skill diagnoses and writes concrete changes for the next upload (or a
+YouTube Studio trim). End every run with the actionable fix list and the question: **ship it, or change it?**

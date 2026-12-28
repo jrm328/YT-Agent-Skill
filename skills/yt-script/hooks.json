@@ -263,6 +263,60 @@
     "\\bfor (anyone|everyone|people) who\\b",
     "\\byou specifically\\b"
    ]
+  },
+  {
+   "id": "the-challenger",
+   "name": "The Challenger",
+   "shape": "Position a new contender directly against the dominant incumbent, with a catch.",
+   "example": "Qualcomm made a Pi 5 killer. Good luck getting one.",
+   "fails_when": "Calling everything an 'X killer' cries wolf unless the spec or price gap is real.",
+   "match": [
+    "\\bkiller\\b",
+    "\\breplaces? (my|your|the)\\b",
+    "\\brip\\b",
+    "\\bdethroned?\\b",
+    "\\bgood luck\\b"
+   ]
+  },
+  {
+   "id": "the-return-shift",
+   "name": "The Return / Shift",
+   "shape": "Something written off as dead or impossible is back in a new form.",
+   "example": "The Hackintosh is BACK (and it's on Arm).",
+   "fails_when": "If it is only a minor point release rather than a real revival, viewers bounce.",
+   "match": [
+    "\\bis back\\b",
+    "\\bfinally (made|built|fixed|released|here|did)\\b",
+    "\\bfinally\\b"
+   ]
+  },
+  {
+   "id": "the-clampdown",
+   "name": "The Clampdown",
+   "shape": "Expose a restriction, paywall, or anti-user move by a named platform or vendor.",
+   "example": "Raspberry Pi locks down RAM upgrades in Firmware.",
+   "fails_when": "Verify the technical claim carefully; misreading a changelog destroys credibility.",
+   "match": [
+    "\\blocks? down\\b",
+    "\\bblocked\\b",
+    "\\bbanned\\b",
+    "\\bkilled\\b",
+    "\\bruined\\b",
+    "\\bpaywall(ed)?\\b"
+   ]
+  },
+  {
+   "id": "the-feud",
+   "name": "Named Friction",
+   "shape": "Pit your project or test directly against a well-known person, company, or orthodoxy.",
+   "example": "Sam Altman doesn't like my new server.",
+   "fails_when": "Needs a genuine connection to what that figure or company stands for, not random name-dropping.",
+   "match": [
+    "\\bdoesn['’]?t like (my|this|your)\\b",
+    "\\bhates (my|this|your)\\b",
+    "\\bsent me a cease\\b",
+    "\\bcalled me out\\b"
+   ]
   }
  ]
 }

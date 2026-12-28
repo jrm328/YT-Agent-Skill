@@ -1,58 +1,53 @@
 ---
 name: yt-script
 description: >-
-  Write a YouTube video script from a raw idea - hook options off 21
-  formulas, scored, then the full spoken script with the retention beats
-  marked. Use whenever the user wants a video script, a hook, an opening
-  line, "what should I say", "write my next video", or is about to record
-  and does not have the first fifteen seconds yet.
+  Write and score YouTube hooks and spoken scripts in the creator's own voice,
+  linting openings against 25 hook formulas before filming. Use for "write a
+  script", "write a hook", "how should I open this video", "fix my intro",
+  or script outlines.
 ---
 
 # yt-script
 
-One idea into a script somebody finishes.
-
-Two tools live in this folder and both actually run. Use them. Do not eyeball the hook.
+Write for the mouth, not the page. Every hook gets scored through `hookscore.py` before you hand
+the script back.
 
 ```bash
-python3 hookscore.py hooks.txt              # rank your hook options
-python3 hookscore.py --hook "one line"      # score a single one
+python3 skills/yt-script/hookscore.py hooks.txt                          # rank multiple candidates
+python3 skills/yt-script/hookscore.py --hook "..." --format short        # 9-24 words (~10s punchy hook)
+python3 skills/yt-script/hookscore.py --hook "..." --format long         # 12-42 words (~15-20s tutorial/commentary)
+python3 skills/yt-script/hookscore.py --hook "..." --format essay        # 15-60 words (~20-30s narrative cold open)
 ```
 
 ## Before you write
 
-1. Read `~/.claude/youtube/voice.md` if it exists. That is the user's voice profile: how they talk
-   on camera, the words they never use, who they are talking to, what they will not claim. If it
-   does not exist, ask for **three of their own videos**, read or transcribe them, infer the voice,
-   and write the file. A script in the wrong voice is worse than no script, because they have to
-   read it out loud.
-2. Never invent a number, a result or a source. If a figure would strengthen it and you do not have
-   one, ask for it or write the line without it.
+1. Read `~/.claude/youtube/voice.md` if it exists. That is the user's voice profile: sentence
+   cadence, banned buzzwords, target viewer, and claims they refuse to make. If it does not exist,
+   ask for **three of their own videos**, pull their captions with
+   `python3 tools/fetch.py transcript "<URL>" -o /tmp/v.vtt`, infer the voice, and write the file.
+2. Read `skills/yt-script/hooks.json` for the 25 hook shapes, worked examples, and failure modes.
+3. Never invent a statistic, benchmark, dollar figure, or outcome. Ask the user for real numbers or
+   pick a formula that does not rely on one.
 
-## The shape
+## Write five hooks, score all five
 
-**The first 15 seconds is the whole job.** It does three things or the video leaks: confirm the
-click the title promised, open a question the viewer cannot close, and prove the payoff exists.
+1. Draft **five distinct openings** using different formulas from `hooks.json` that confirm the
+   packaged title in sentence one.
+2. Run all five through `skills/yt-script/hookscore.py` using the `--format` matching the video
+   (`short`, `long`, or `essay`).
+3. Present the top two hooks with their `hookscore.py` breakdown before expanding the full spoken
+   script. Treat a low score as a reason to revise the weakest property (`SPECIFICITY`, `ADDRESS`,
+   `STAKES`, `CURIOSITY`, or `BREVITY`), never a high score as a guarantee.
 
-1. **Hook.** Write FIVE against [the 21 formulas](hooks.json), run them through `hookscore.py`,
-   keep the top two, and show the user both with their scores. Never hand over one hook.
-2. **The turn** (0:15-0:45). Say what the video is going to do, in one sentence, and start doing it.
-   No channel intro, no "before we get started", no subscribe pitch. Those are the single most
-   common cause of the 0:30 cliff.
-3. **The body.** One idea per beat. Mark each beat with what is ON SCREEN, not just what is said -
-   a talking head with nothing to look at is a podcast.
-4. **The payoff.** Deliver the thing the hook promised, explicitly, and say that you are delivering
-   it: "that is the prompt, it is in the description".
-5. **The close.** One ask. Not three.
+## Scripting rules
 
-## What to hand back
-
-- the two best hooks with their scored panels
-- the script, beat by beat, with `[ON SCREEN: ...]` on every beat
-- the runtime estimate at 150 words per minute
-- one line naming which formula the winning hook used and why it fits this idea
+- **Confirm the click in line one.** Never open with "Hey guys, welcome back" or channel throat-clearing.
+- **Show the artifact inside 20 seconds** if the title or thumbnail promised one.
+- **Mark visual cues inline** (`[ON SCREEN: ...]`, `[CUT TO: ...]`) whenever a silent beat or B-roll
+  proof carries the point better than talking.
+- **Re-hook at every major transition** by closing one loop only after opening the next question.
 
 ## The gate
 
-Nothing here publishes. This skill writes and you publish. Every output ends in a block the user
-copies, and the last line of every run is the question: **ship it, or change it?**
+Nothing here publishes. This skill writes and you film. Every output ends in a clean script block
+ready to read aloud, followed by: **ship it, or change it?**

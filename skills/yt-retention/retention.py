@@ -183,7 +183,7 @@ def main(argv=None):
         if not os.path.exists(args.transcript):
             print(f"transcript file not found: {args.transcript}", file=sys.stderr)
             sys.exit(1)
-        edit_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "yt-edit")
+        edit_dir = os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "yt-edit")
         if edit_dir not in sys.path:
             sys.path.insert(0, edit_dir)
         from deadair import load as load_cues

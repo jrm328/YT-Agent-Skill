@@ -1,0 +1,18 @@
+{
+  "name": "yt-agent-skill",
+  "displayName": "YT Agent Skill",
+  "version": "2.1.0",
+  "description": "Eleven YouTube creator skills and ten zero-dependency Python CLI tools for titles, thumbnails, hooks, scripts, media-aware edits, retention curves, and channel audits.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Audit my YouTube channel packaging, opening hooks, and upload consistency",
+    "Write and score 5 YouTube hooks and paired title/thumbnail options for my next video",
+    "Generate a B-roll-safe edit decision list and YouTube chapters from my transcript"
+  ],
+  "author": {
+    "name": "jrm328",
+    "url": "https://github.com/jrm328"
+  },
+  "homepage": "https://github.com/jrm328/YT-Agent-Skill",
+  "repository": "https://github.com/jrm328/YT-Agent-Skill"
+}

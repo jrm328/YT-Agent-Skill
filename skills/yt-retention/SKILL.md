@@ -10,12 +10,15 @@ description: >-
 # yt-retention
 
 ```bash
-# Optional: pull the published video's caption track automatically instead of exporting SRT manually:
-python3 tools/fetch.py transcript "<VIDEO_URL>" -o /tmp/transcript.vtt
+# Resolve repo/plugin root from this SKILL.md's directory (works from any workspace or symlink, keeping $PWD intact):
+YT_ROOT="$(cd -P "<dir-of-this-SKILL.md>" && cd -P ../.. && pwd)"
 
-python3 skills/yt-retention/retention.py retention.csv --transcript /tmp/transcript.vtt
-python3 skills/yt-retention/retention.py retention.csv --duration 612 --json
-python3 skills/yt-retention/retention.py shorts_retention.csv --axis seconds --transcript /tmp/transcript.vtt
+# Optional: pull the published video's caption track automatically instead of exporting SRT manually:
+python3 "$YT_ROOT/tools/fetch.py" transcript "<VIDEO_URL>" -o /tmp/transcript.vtt
+
+python3 "$YT_ROOT/skills/yt-retention/retention.py" retention.csv --transcript /tmp/transcript.vtt
+python3 "$YT_ROOT/skills/yt-retention/retention.py" retention.csv --duration 612 --json
+python3 "$YT_ROOT/skills/yt-retention/retention.py" shorts_retention.csv --axis seconds --transcript /tmp/transcript.vtt
 ```
 
 ## Getting the CSV
@@ -44,7 +47,7 @@ Never prescribe the same fix for all three:
 
 ## Log back to channel memory
 
-After diagnosing a retention export, offer to log the video's hook leak (`100 - hook_leak` as `--ret30`), CTR, and views via `python3 tools/memory.py log --title "..." --ret30 ...` so `/yt-script` and `/yt-package` learn from this upload.
+After diagnosing a retention export, offer to log the video's hook leak (`100 - hook_leak` as `--ret30`), CTR, and views via `python3 "$YT_ROOT/tools/memory.py" log --title "..." --ret30 ...` so `/yt-script` and `/yt-package` learn from this upload.
 
 ## The gate
 

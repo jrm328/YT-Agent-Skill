@@ -15,7 +15,7 @@ summariser.
 """
 import argparse, collections, json, os, re, sys, unicodedata
 
-EDIT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "yt-edit")
+EDIT_DIR = os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "yt-edit")
 if EDIT_DIR not in sys.path:
     sys.path.insert(0, EDIT_DIR)
 from deadair import load, parse_ts  # noqa: E402

@@ -94,6 +94,16 @@ class TestThumbCheck(unittest.TestCase):
             self.assertIn("pairing:duplicate", issue_keys)
             self.assertIn("pairing:thumb-length", issue_keys)
 
+    def test_box_downscale_preserves_thin_stroke_missed_by_point_sampling(self):
+        # At 1280->168, point sampling checks x=0, 7, 15...; a 2px vertical stroke at x=3..4 was previously invisible
+        grid = make_grid(1280, 720, bg=(20, 20, 20))
+        for y in range(100, 600):
+            grid[y][3] = (250, 250, 250)
+            grid[y][4] = (250, 250, 250)
+        ds = thumb_mod.downscale_box(grid, 168, 94)
+        col0_peak = max(ds[y][0][0] for y in range(len(ds)))
+        self.assertGreater(col0_peak, 50)
+
 
 if __name__ == "__main__":
     unittest.main()

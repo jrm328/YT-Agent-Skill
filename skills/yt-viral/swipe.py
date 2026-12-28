@@ -20,7 +20,7 @@ about the words on screen, not a claim about why the video worked.
 """
 import argparse, json, os, re, statistics, sys
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.realpath(__file__))
 SHORT_MAX_SECONDS = 60
 
 with open(os.path.join(HERE, "..", "yt-script", "hooks.json"), encoding="utf-8") as _fh:

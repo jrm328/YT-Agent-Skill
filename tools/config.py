@@ -13,7 +13,7 @@ Resolution priority for skill state directory:
 """
 import argparse, json, os, shutil, sys
 
-REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 TEMPLATE_VOICE = os.path.join(REPO_ROOT, "templates", "voice.md")
 
 

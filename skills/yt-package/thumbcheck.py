@@ -10,13 +10,13 @@ Checks image dimensions, aspect ratio (16:9 long-form or 9:16 Shorts), file size
 luminance contrast (at 168x94), and edge/detail activity inside YouTube's bottom-right timestamp
 badge zone so text or focal subjects do not get covered at feed size.
 
-Runs on pure Python 3 stdlib (parses PNG/JPEG headers and decodes 8-bit RGB/RGBA PNG pixels
-natively; uses Pillow or macOS `sips` automatically when available to downscale JPEGs and render
-mobile previews).
+Runs on pure Python 3 stdlib (parses PNG/JPEG headers and decodes/box-downscales 8-bit RGB/RGBA PNG
+pixels natively; uses Pillow or macOS `sips` automatically when available to downscale JPEGs and
+render mobile previews).
 """
 import argparse, json, math, os, shutil, struct, subprocess, sys, tempfile, zlib
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.realpath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 import title as title_linter  # noqa: E402
@@ -164,19 +164,52 @@ def encode_png_rgb(path, rgb_rows):
         fh.write(chunk(b"IEND", b""))
 
 
-def downscale_nearest(rgb_rows, target_w, target_h):
+def downscale_box(rgb_rows, target_w, target_h):
+    """Area-averaging box downscaler so thin text/strokes survive 168x94 mobile reduction."""
     src_h = len(rgb_rows)
-    src_w = len(rgb_rows[0])
+    src_w = len(rgb_rows[0]) if src_h else 0
+    if not src_h or not src_w:
+        return []
+    if src_w <= target_w and src_h <= target_h:
+        out = []
+        for y in range(target_h):
+            sy = min(src_h - 1, int(y * src_h / target_h))
+            src_row = rgb_rows[sy]
+            out.append([src_row[min(src_w - 1, int(x * src_w / target_w))] for x in range(target_w)])
+        return out
+
+    x_spans = []
+    for x in range(target_w):
+        x0 = (x * src_w) // target_w
+        x1 = max(x0 + 1, ((x + 1) * src_w) // target_w)
+        step_x = max(1, (x1 - x0) // 8)
+        xs = range(x0, min(src_w, x1), step_x)
+        x_spans.append((xs, len(xs)))
+
     out = []
     for y in range(target_h):
-        sy = min(src_h - 1, int(y * src_h / target_h))
-        src_row = rgb_rows[sy]
+        y0 = (y * src_h) // target_h
+        y1 = max(y0 + 1, ((y + 1) * src_h) // target_h)
+        step_y = max(1, (y1 - y0) // 8)
+        ys = [rgb_rows[sy] for sy in range(y0, min(src_h, y1), step_y)]
+        ny = len(ys)
         row = []
-        for x in range(target_w):
-            sx = min(src_w - 1, int(x * src_w / target_w))
-            row.append(src_row[sx])
+        for xs, nx in x_spans:
+            denom = nx * ny
+            r = g = b = 0
+            for srow in ys:
+                for sx in xs:
+                    px = srow[sx]
+                    r += px[0]
+                    g += px[1]
+                    b += px[2]
+            row.append((r // denom, g // denom, b // denom))
         out.append(row)
     return out
+
+
+# Backward-compatible alias
+downscale_nearest = downscale_box
 
 
 def load_mobile_grid(path, target_w=MOBILE_W, target_h=MOBILE_H, preview_out=None):
@@ -186,7 +219,8 @@ def load_mobile_grid(path, target_w=MOBILE_W, target_h=MOBILE_H, preview_out=Non
         with Image.open(path) as im:
             orig_w, orig_h = im.size
             fmt = (im.format or "UNKNOWN").upper()
-            rgb = im.convert("RGB").resize((target_w, target_h))
+            resample = getattr(getattr(Image, "Resampling", Image), "BOX", Image.BICUBIC)
+            rgb = im.convert("RGB").resize((target_w, target_h), resample=resample)
             if preview_out:
                 os.makedirs(os.path.dirname(os.path.abspath(preview_out)), exist_ok=True)
                 rgb.save(preview_out, format="PNG")
@@ -196,11 +230,11 @@ def load_mobile_grid(path, target_w=MOBILE_W, target_h=MOBILE_H, preview_out=Non
     except ImportError:
         pass
 
-    # 2. Try pure-stdlib PNG decoder
+    # 2. Try pure-stdlib PNG decoder + area-averaging box downscaler
     decoded = decode_png_8bit(path)
     if decoded is not None:
         w, h, rows = decoded
-        grid = downscale_nearest(rows, target_w, target_h)
+        grid = downscale_box(rows, target_w, target_h)
         if preview_out:
             encode_png_rgb(preview_out, grid)
         return {"width": w, "height": h, "format": "PNG", "grid": grid}

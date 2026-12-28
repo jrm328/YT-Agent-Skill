@@ -1,7 +1,15 @@
+import contextlib
+import glob
 import importlib.util
+import io
+import json
 import os
+import re
+import subprocess
+import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -52,6 +60,23 @@ class TestMediaAwareDeadair(unittest.TestCase):
         self.assertAlmostEqual(dead_cuts[0]["start"], 2.25)
         self.assertAlmostEqual(dead_cuts[0]["end"], 5.75)
         self.assertEqual(len(res["holds"]), 2)
+
+    @mock.patch.object(deadair_mod, "require_ffmpeg", return_value="/usr/local/bin/ffmpeg")
+    def test_probe_media_signals_uses_modern_fps_mode_vfr(self, _mock_ff):
+        seen_cmds = []
+
+        def fake_runner(cmd, **kwargs):
+            seen_cmds.append(cmd)
+            return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="[silencedetect @ 0x1] silence_start: 1.0\n")
+
+        deadair_mod.probe_media_signals("clip.mp4", runner=fake_runner)
+        deadair_mod.probe_media_signals("voice.wav", runner=fake_runner)
+
+        video_cmd, audio_cmd = seen_cmds
+        self.assertIn("-fps_mode", video_cmd)
+        self.assertNotIn("-vsync", video_cmd)
+        self.assertIn("-vn", audio_cmd)
+        self.assertNotIn("-fps_mode", audio_cmd)
 
 
 class TestPortableConfigAndMemory(unittest.TestCase):
@@ -110,6 +135,104 @@ class TestPortableConfigAndMemory(unittest.TestCase):
             top_formula = summary["formulas"][0]
             self.assertEqual(top_formula["formula"], "The Statistic")
             self.assertEqual(top_formula["median_views"], 80000)
+
+    def test_partial_log_update_preserves_format_date_and_hook_formula(self):
+        with tempfile.TemporaryDirectory() as tmpdir, contextlib.redirect_stdout(io.StringIO()):
+            memory_mod.main([
+                "--home", tmpdir, "log",
+                "--title", "I Let AI Edit for 30 Days",
+                "--hook", "Everyone says post daily. I posted once a week and tripled the channel.",
+                "--format", "short",
+                "--date", "2026-05-01",
+                "--ret30", "74.5",
+            ])
+            # Later partial analytics update omits --format, --date, and --hook
+            memory_mod.main([
+                "--home", tmpdir, "log",
+                "--title", "I Let AI Edit for 30 Days",
+                "--views", "125000",
+                "--ctr", "9.4",
+            ])
+            data, _ = memory_mod.load_history(home=tmpdir)
+            self.assertEqual(len(data["videos"]), 1)
+            rec = data["videos"][0]
+            self.assertEqual(rec["format"], "short")
+            self.assertEqual(rec["published_at"], "2026-05-01")
+            self.assertEqual(rec["formula"], "Contrarian Flip")
+            self.assertEqual(rec["views"], 125000)
+            self.assertEqual(rec["ctr"], 9.4)
+            self.assertEqual(rec["retention_30s"], 74.5)
+
+    def test_symlinked_tool_invocation_resolves_siblings(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            bin_dir = os.path.join(tmpdir, "bin")
+            ws_dir = os.path.join(tmpdir, "workspace")
+            os.makedirs(bin_dir)
+            os.makedirs(os.path.join(ws_dir, ".youtube"))
+
+            cfg_link = os.path.join(bin_dir, "yt-config")
+            swipe_link = os.path.join(bin_dir, "yt-swipe")
+            os.symlink(os.path.join(ROOT, "tools", "config.py"), cfg_link)
+            os.symlink(os.path.join(ROOT, "skills", "yt-viral", "swipe.py"), swipe_link)
+
+            env = {k: v for k, v in os.environ.items() if k != "YT_SKILL_HOME"}
+            proc = subprocess.run(
+                [sys.executable, cfg_link, "init", "--json"],
+                cwd=ws_dir,
+                env=env,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            info = json.loads(proc.stdout)
+            self.assertEqual(os.path.realpath(info["home"]), os.path.realpath(os.path.join(ws_dir, ".youtube")))
+            self.assertTrue(info["voice_exists"])
+
+            sample_json = os.path.join(ws_dir, "collected.json")
+            with open(sample_json, "w", encoding="utf-8") as fh:
+                json.dump([
+                    {"channel": "Lab", "title": "Why 90% of Backups Fail", "views": 90000, "duration": 600},
+                    {"channel": "Lab", "title": "Update 1", "views": 10000, "duration": 500},
+                    {"channel": "Lab", "title": "Update 2", "views": 11000, "duration": 510},
+                    {"channel": "Lab", "title": "Update 3", "views": 9500, "duration": 490},
+                ], fh)
+            proc_swipe = subprocess.run(
+                [sys.executable, swipe_link, sample_json, "--json"],
+                cwd=ws_dir,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            out = json.loads(proc_swipe.stdout)
+            self.assertEqual(len(out["outliers"]), 1)
+
+    def test_plugin_manifests_and_skill_paths_are_valid(self):
+        for rel in ("plugin.json", os.path.join(".claude-plugin", "plugin.json")):
+            manifest_path = os.path.join(ROOT, rel)
+            self.assertTrue(os.path.isfile(manifest_path), f"missing {rel}")
+            with open(manifest_path, encoding="utf-8") as fh:
+                manifest = json.load(fh)
+            self.assertEqual(manifest["name"], "yt-agent-skill")
+
+        with open(os.path.join(ROOT, "plugin.json"), encoding="utf-8") as fh:
+            root_manifest = json.load(fh)
+        logo_path = os.path.join(ROOT, root_manifest["logo"])
+        self.assertTrue(os.path.isfile(logo_path))
+
+        with open(os.path.join(ROOT, "skills", "yt-script", "hooks.json"), encoding="utf-8") as fh:
+            hooks_doc = json.load(fh)
+        self.assertEqual(len(hooks_doc["hooks"]), 25)
+        self.assertIn("25 hook formulas", hooks_doc["note"])
+
+        skill_files = sorted(glob.glob(os.path.join(ROOT, "skills", "yt-*", "SKILL.md")))
+        self.assertEqual(len(skill_files), 11)
+        for sf in skill_files:
+            with open(sf, encoding="utf-8") as fh:
+                text = fh.read()
+            self.assertIsNone(
+                re.search(r"python3\s+(?:tools|skills|\.\./)", text),
+                f"non-portable relative python3 invocation found in {sf}",
+            )
 
 
 if __name__ == "__main__":

@@ -12,7 +12,7 @@ skills/yt-script/hooks.json when --formula is omitted.
 """
 import argparse, datetime, json, os, statistics, sys
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.realpath(__file__))
 REPO_ROOT = os.path.dirname(HERE)
 for p in (HERE, os.path.join(REPO_ROOT, "skills", "yt-script")):
     if p not in sys.path:
@@ -41,6 +41,12 @@ def save_history(data, history_path):
         fh.write("\n")
 
 
+def _score_hook_verdict(hook_text, fmt):
+    target_fmt = fmt if fmt in ("short", "long", "essay") else "long"
+    _, verdict, _, _ = hookscore.score(hook_text, fmt=target_fmt)
+    return verdict
+
+
 def upsert_entry(data, entry):
     videos = data.setdefault("videos", [])
     vid = entry.get("video_id")
@@ -49,31 +55,45 @@ def upsert_entry(data, entry):
         same_id = vid and existing.get("video_id") == vid
         same_title = not vid and title and (existing.get("title") or "").strip().lower() == title
         if same_id or same_title:
+            has_new_hook = bool(entry.get("hook"))
             for k, v in entry.items():
+                if k == "title_formula" and not entry.get("title"):
+                    continue
                 if v is not None and v != "":
                     existing[k] = v
+            # If no hook has ever been recorded and formula wasn't explicitly set, sync formula to updated title
+            if not existing.get("hook") and not entry.get("formula") and entry.get("title_formula"):
+                existing["formula"] = entry["title_formula"]
+            # Re-score hook verdict against existing format if hook changed without an explicit --format
+            if has_new_hook and not entry.get("format"):
+                existing["hook_verdict"] = _score_hook_verdict(existing["hook"], existing.get("format"))
             return existing, False
+
+    entry["published_at"] = entry.get("published_at") or datetime.date.today().isoformat()
+    entry["format"] = entry.get("format") or "long"
+    entry["formula"] = entry.get("formula") or entry.get("title_formula") or "Unclassified"
     videos.append(entry)
     return entry, True
 
 
-def build_entry(title, thumb=None, hook=None, fmt="long", formula=None, video_id=None,
+def build_entry(title, thumb=None, hook=None, fmt=None, formula=None, video_id=None,
                 ctr=None, ret30=None, avd_pct=None, views=None, notes=None, published_at=None):
-    source_text = hook if (hook and hook.strip()) else title
-    detected_formula, _ = hookscore.classify(source_text or "")
+    clean_hook = (hook or "").strip()
     title_formula, _ = hookscore.classify(title or "")
-    hook_verdict = None
-    if hook and hook.strip():
-        _, hook_verdict, _, _ = hookscore.score(hook, fmt=fmt if fmt in ("short", "long", "essay") else "long")
+    resolved_formula = formula
+    if not resolved_formula and clean_hook:
+        resolved_formula, _ = hookscore.classify(clean_hook)
+
+    hook_verdict = _score_hook_verdict(clean_hook, fmt or "long") if clean_hook else None
 
     return {
         "video_id": video_id or "",
-        "published_at": published_at or datetime.date.today().isoformat(),
+        "published_at": published_at,
         "format": fmt,
         "title": (title or "").strip(),
         "thumb": (thumb or "").strip(),
-        "hook": (hook or "").strip(),
-        "formula": formula or detected_formula,
+        "hook": clean_hook,
+        "formula": resolved_formula,
         "title_formula": title_formula,
         "hook_verdict": hook_verdict,
         "ctr": round(float(ctr), 2) if ctr is not None else None,
@@ -144,7 +164,7 @@ def build_parser():
     p_log.add_argument("--hook")
     p_log.add_argument("--id", dest="video_id", help="Optional YouTube video ID")
     p_log.add_argument("--date", dest="published_at", help="YYYY-MM-DD")
-    p_log.add_argument("--format", choices=["short", "long", "essay"], default="long")
+    p_log.add_argument("--format", choices=["short", "long", "essay"], default=None)
     p_log.add_argument("--formula", help="Override auto-detected hook formula")
     p_log.add_argument("--ctr", type=float, help="Impressions click-through rate (e.g. 6.8)")
     p_log.add_argument("--ret30", type=float, help="Percentage still watching at 0:30 (e.g. 64.0)")

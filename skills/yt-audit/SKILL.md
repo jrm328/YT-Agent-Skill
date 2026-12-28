@@ -12,9 +12,15 @@ An audit that lists twenty problems is a way of avoiding the one that matters. T
 
 ## Before you write
 
-1. Run `python3 tools/config.py paths` and read the resolved `voice.md` (`$YT_SKILL_HOME/voice.md`, `./.youtube/voice.md`, `~/.config/yt-agent-skill/voice.md`, or `~/.claude/youtube/voice.md`) if it exists. That is the user's voice profile: how they talk
+Resolve the skill pack root from this `SKILL.md`'s directory so tools work from any workspace or symlink without changing `$PWD`:
+
+```bash
+YT_ROOT="$(cd -P "<dir-of-this-SKILL.md>" && cd -P ../.. && pwd)"
+```
+
+1. Run `python3 "$YT_ROOT/tools/config.py" paths` and read the resolved `voice.md` (`$YT_SKILL_HOME/voice.md`, `./.youtube/voice.md`, `~/.config/yt-agent-skill/voice.md`, or `~/.claude/youtube/voice.md`) if it exists. That is the user's voice profile: how they talk
    on camera, the words they never use, who they are talking to, what they will not claim. If it
-   does not exist, ask for **three of their own videos**, read or transcribe them, infer the voice,
+   does not exist, ask for **three of their own videos**, read or transcribe them (with `python3 "$YT_ROOT/tools/fetch.py" transcript "<URL>" -o /tmp/v.vtt`), infer the voice,
    and write the file. A script in the wrong voice is worse than no script, because they have to
    read it out loud.
 2. Never invent a number, a result or a source. If a figure would strengthen it and you do not have
@@ -23,12 +29,12 @@ An audit that lists twenty problems is a way of avoiding the one that matters. T
 ## What to look at, in this order
 
 1. **The last ten titles, as a set.** Read them as a list, the way the channel page shows them. Do
-   they promise different things? Run them through `../yt-package/title.py`. A channel where every
+   they promise different things? Run them through `python3 "$YT_ROOT/skills/yt-package/title.py"`. A channel where every
    title is the same shape has a format problem, not a title problem.
-2. **The thumbnails, at feed size.** Shrink them. What survives? If three of them are unreadable at
+2. **The thumbnails, at feed size.** Shrink them (or run `python3 "$YT_ROOT/skills/yt-package/thumbcheck.py"`). What survives? If three of them are unreadable at
    that size, that is the fix and nothing else matters yet.
 3. **The first fifteen seconds of the three most recent.** Transcribe them and score with
-   `../yt-script/hookscore.py`. This is where most channels lose.
+   `python3 "$YT_ROOT/skills/yt-script/hookscore.py"`. This is where most channels lose.
 4. **Upload rhythm.** Not frequency - CONSISTENCY. Six videos in one week and then nothing for a
    month is worse than one a fortnight forever.
 5. **The retention shape**, if they can export it. `/yt-retention`.

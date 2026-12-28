@@ -14,20 +14,23 @@ The title and the thumbnail are ONE unit. Writing them separately is why most pa
 thumbnail repeats the title, and half the click surface says the same thing twice.
 
 ```bash
+# Resolve repo/plugin root from this SKILL.md's directory (works from any workspace or symlink, keeping $PWD intact):
+YT_ROOT="$(cd -P "<dir-of-this-SKILL.md>" && cd -P ../.. && pwd)"
+
 # Lint title + thumbnail copy pairing:
-python3 skills/yt-package/title.py --title "..." --thumb "AI RAN IT"
-python3 skills/yt-package/title.py titles.txt            # one per line, ranked
+python3 "$YT_ROOT/skills/yt-package/title.py" --title "..." --thumb "AI RAN IT"
+python3 "$YT_ROOT/skills/yt-package/title.py" titles.txt            # one per line, ranked
 
 # Lint an actual rendered thumbnail image (+ generate a 168x94 mobile preview for vision review):
-python3 skills/yt-package/thumbcheck.py draft.png --preview /tmp/thumb_mobile.png --title "..." --thumb "..."
+python3 "$YT_ROOT/skills/yt-package/thumbcheck.py" draft.png --preview /tmp/thumb_mobile.png --title "..." --thumb "..."
 ```
 
 ## Before you write
 
-1. Run `python3 tools/config.py paths` and read the resolved `voice.md` (`$YT_SKILL_HOME/voice.md`, `./.youtube/voice.md`, `~/.config/yt-agent-skill/voice.md`, or `~/.claude/youtube/voice.md`) if it exists. That is the user's voice profile: how they talk
+1. Run `python3 "$YT_ROOT/tools/config.py" paths` and read the resolved `voice.md` (`$YT_SKILL_HOME/voice.md`, `./.youtube/voice.md`, `~/.config/yt-agent-skill/voice.md`, or `~/.claude/youtube/voice.md`) if it exists. That is the user's voice profile: how they talk
    on camera, the words they never use, who they are talking to, what they will not claim. If it
    does not exist, ask for **three of their own videos**, read or transcribe them (using
-   `python3 tools/fetch.py transcript "<URL>" -o /tmp/v.vtt`), infer the voice, and write the file.
+   `python3 "$YT_ROOT/tools/fetch.py" transcript "<URL>" -o /tmp/v.vtt`), infer the voice, and write the file.
    A script or title in the wrong voice is worse than none at all.
 2. Never invent a number, a result or a source. If a figure would strengthen it and you do not have
    one, ask for it or write the line without it.
@@ -52,14 +55,14 @@ python3 skills/yt-package/thumbcheck.py draft.png --preview /tmp/thumb_mobile.pn
 
 ## Write ten, keep two
 
-When drafting from scratch, generate ten titles, run them all through `skills/yt-package/title.py`,
+When drafting from scratch, generate ten titles, run them all through `python3 "$YT_ROOT/skills/yt-package/title.py"`,
 and show the user the top three with their scores and specific issues. For the winner, write the
 thumbnail brief: the expression/subject, the framing, the three words (if any), and what the
 background must do to hold contrast in both dark-mode and light-mode feeds.
 
 ## Consult channel memory
 
-Run `python3 tools/memory.py recommend` before ranking titles. Weight title/thumbnail patterns that exceeded the channel's median CTR in `history.json`.
+Run `python3 "$YT_ROOT/tools/memory.py" recommend` before ranking titles. Weight title/thumbnail patterns that exceeded the channel's median CTR in `history.json`.
 
 ## The gate
 

@@ -159,7 +159,7 @@ def probe_media_signals(media_path, floor=0.45, noise_db=-35.0, scene_thresh=0.2
         cmd.extend(["-vn"])
     else:
         vf = f"select='gt(scene,{scene_thresh})',showinfo"
-        cmd.extend(["-vf", vf, "-vsync", "vfr"])
+        cmd.extend(["-vf", vf, "-fps_mode", "vfr"])
     cmd.extend(["-f", "null", "-"])
 
     proc = runner(cmd, capture_output=True, text=True, check=False)

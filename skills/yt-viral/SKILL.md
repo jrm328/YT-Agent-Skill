@@ -14,12 +14,15 @@ median** (separating Shorts `<=60s` from long-form `>60s` automatically when dur
 which is the only version of the question that is about the video.
 
 ```bash
+# Resolve repo/plugin root from this SKILL.md's directory (works from any workspace or symlink, keeping $PWD intact):
+YT_ROOT="$(cd -P "<dir-of-this-SKILL.md>" && cd -P ../.. && pwd)"
+
 # Collect public video metadata straight from @handles or channel URLs:
-python3 tools/fetch.py channel @CreatorOne @CreatorTwo --limit 25 -o /tmp/collected.json
+python3 "$YT_ROOT/tools/fetch.py" channel @CreatorOne @CreatorTwo --limit 25 -o /tmp/collected.json
 
 # Rank outliers against each channel's own format median:
-python3 skills/yt-viral/swipe.py /tmp/collected.json --min 2.0
-python3 skills/yt-viral/swipe.py /tmp/collected.json --format long --min 1.5
+python3 "$YT_ROOT/skills/yt-viral/swipe.py" /tmp/collected.json --min 2.0
+python3 "$YT_ROOT/skills/yt-viral/swipe.py" /tmp/collected.json --format long --min 1.5
 ```
 
 ## Collecting the input
@@ -27,7 +30,7 @@ python3 skills/yt-viral/swipe.py /tmp/collected.json --format long --min 1.5
 You need at least **four videos per channel bucket** or a median means nothing, and the tool will
 skip thin buckets and tell you it did.
 
-- **If the user gives `@handles` or channel URLs:** run `python3 tools/fetch.py channel ... -o /tmp/collected.json`
+- **If the user gives `@handles` or channel URLs:** run `python3 "$YT_ROOT/tools/fetch.py" channel ... -o /tmp/collected.json`
   (add `--tab both` if they want Shorts included alongside long-form, or `--append` to add more
   channels into an existing JSON file).
 - **If `yt-dlp` is unavailable or the user already has a file:** accept JSON matching:

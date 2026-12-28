@@ -9,10 +9,13 @@ description: >-
 # yt-chapters
 
 ```bash
-# Optional: if given a YouTube URL instead of a local transcript file:
-python3 tools/fetch.py transcript "<VIDEO_URL>" -o /tmp/transcript.vtt
+# Resolve repo/plugin root from this SKILL.md's directory (works from any workspace or symlink, keeping $PWD intact):
+YT_ROOT="$(cd -P "<dir-of-this-SKILL.md>" && cd -P ../.. && pwd)"
 
-python3 skills/yt-chapters/chapters.py /tmp/transcript.vtt --target 8
+# Optional: if given a YouTube URL instead of a local transcript file:
+python3 "$YT_ROOT/tools/fetch.py" transcript "<VIDEO_URL>" -o /tmp/transcript.vtt
+
+python3 "$YT_ROOT/skills/yt-chapters/chapters.py" /tmp/transcript.vtt --target 8
 ```
 
 ## The rules, which are not optional

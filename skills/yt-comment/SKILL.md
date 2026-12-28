@@ -13,18 +13,21 @@ The comment section is a retention surface, not a chore. Replies in the first fe
 decide whether a thread becomes a conversation other people read.
 
 ```bash
+# Resolve repo/plugin root from this SKILL.md's directory (works from any workspace or symlink, keeping $PWD intact):
+YT_ROOT="$(cd -P "<dir-of-this-SKILL.md>" && cd -P ../.. && pwd)"
+
 # If the user gives a YouTube URL instead of pasting comments manually:
-python3 tools/fetch.py comments "<VIDEO_URL>" --limit 50 --markdown -o /tmp/comments.md
+python3 "$YT_ROOT/tools/fetch.py" comments "<VIDEO_URL>" --limit 50 --markdown -o /tmp/comments.md
 ```
 
 ## Before you write
 
-1. Run `python3 tools/config.py paths` and read the resolved `voice.md` (`$YT_SKILL_HOME/voice.md`, `./.youtube/voice.md`, `~/.config/yt-agent-skill/voice.md`, or `~/.claude/youtube/voice.md`) if it exists. That is the user's voice profile: how they talk
+1. Run `python3 "$YT_ROOT/tools/config.py" paths` and read the resolved `voice.md` (`$YT_SKILL_HOME/voice.md`, `./.youtube/voice.md`, `~/.config/yt-agent-skill/voice.md`, or `~/.claude/youtube/voice.md`) if it exists. That is the user's voice profile: how they talk
    on camera, the words they never use, who they are talking to, what they will not claim. If it
    does not exist, ask for **three of their own videos**, read or transcribe them (using
-   `python3 tools/fetch.py transcript "<URL>" -o /tmp/v.vtt`), infer the voice, and write the file.
+   `python3 "$YT_ROOT/tools/fetch.py" transcript "<URL>" -o /tmp/v.vtt`), infer the voice, and write the file.
    A reply in the wrong voice is worse than no reply.
-2. If the user provides a video URL instead of pasted text, run `tools/fetch.py comments` to pull
+2. If the user provides a video URL instead of pasted text, run `python3 "$YT_ROOT/tools/fetch.py" comments` to pull
    the top threads first.
 3. Never invent a number, a result or a source. If a figure would strengthen it and you do not have
    one, ask for it or write the line without it.

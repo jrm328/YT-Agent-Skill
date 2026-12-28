@@ -13,18 +13,21 @@ An edit decision list from a timestamped transcript, optionally cross-checked ag
 audio and scene cuts via `ffmpeg`. It prints the cuts. You apply them.
 
 ```bash
+# Resolve repo/plugin root from this SKILL.md's directory (works from any workspace or symlink, keeping $PWD intact):
+YT_ROOT="$(cd -P "<dir-of-this-SKILL.md>" && cd -P ../.. && pwd)"
+
 # Optional: pull captions straight from a public or unlisted YouTube URL first:
-python3 tools/fetch.py transcript "<VIDEO_URL>" -o /tmp/transcript.vtt
+python3 "$YT_ROOT/tools/fetch.py" transcript "<VIDEO_URL>" -o /tmp/transcript.vtt
 
 # Transcript-only EDL:
-python3 skills/yt-edit/deadair.py transcript.srt              # srt, vtt or whisper json
-python3 skills/yt-edit/deadair.py transcript.srt --floor 0.35 --json
+python3 "$YT_ROOT/skills/yt-edit/deadair.py" transcript.srt              # srt, vtt or whisper json
+python3 "$YT_ROOT/skills/yt-edit/deadair.py" transcript.srt --floor 0.35 --json
 
 # Audio + B-roll scene-aware EDL (requires ffmpeg; protects non-silent demos & visual cuts):
-python3 skills/yt-edit/deadair.py transcript.vtt --media raw_recording.mp4
+python3 "$YT_ROOT/skills/yt-edit/deadair.py" transcript.vtt --media raw_recording.mp4
 ```
 
-No local transcript yet? If the user passes a YouTube URL, fetch the `.vtt` with `tools/fetch.py`.
+No local transcript yet? If the user passes a YouTube URL, fetch the `.vtt` with `python3 "$YT_ROOT/tools/fetch.py"`.
 Otherwise ask for one or produce one locally with `whisper` / `faster-whisper`. Do not guess at
 timings.
 

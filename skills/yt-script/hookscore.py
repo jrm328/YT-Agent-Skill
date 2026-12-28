@@ -17,7 +17,7 @@ all. Treat a low score as a reason to look again, never a high score as a promis
 """
 import argparse, json, os, re, sys, unicodedata
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.realpath(__file__))
 with open(os.path.join(HERE, "hooks.json"), encoding="utf-8") as _fh:
     FORMULAS = json.load(_fh)["hooks"]
 

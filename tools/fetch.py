@@ -55,50 +55,67 @@ def build_video_url(entry):
     return ""
 
 
-def parse_flat_entries(stdout_text, fallback_channel="?", forced_short=None):
-    videos = []
-    seen_ids = set()
-    for line in (stdout_text or "").splitlines():
-        line = line.strip()
-        if not line:
-            continue
-        data = json.loads(line)
-        entries = data.get("entries") if "entries" in data else [data]
-        top_channel = data.get("channel") or data.get("uploader") or fallback_channel
-        for e in entries or []:
-            if not e:
-                continue
-            vid = e.get("id") or e.get("url")
-            if vid and vid in seen_ids:
-                continue
-            views = e.get("view_count")
-            title = (e.get("title") or "").strip()
-            if not title or title in ("[Private video]", "[Deleted video]"):
-                continue
-            if views is None:
-                continue
-            if vid:
-                seen_ids.add(vid)
-            url = build_video_url(e)
-            dur = e.get("duration")
-            is_short = forced_short
-            if is_short is None:
-                if "/shorts/" in url.lower():
-                    is_short = True
-                elif dur is not None:
-                    is_short = float(dur) <= 60.0
-            if is_short and "/watch?v=" in url and e.get("id"):
-                url = f"https://www.youtube.com/shorts/{e['id']}"
-            videos.append({
-                "channel": e.get("channel") or e.get("uploader") or top_channel or fallback_channel,
-                "title": title,
-                "views": int(views),
-                "url": url,
-                "duration": int(dur) if dur is not None else None,
-                "is_short": is_short,
-            })
-    return videos
+def parse_flat_entries(raw_or_entries, channel_label=None, is_short=False, *,
+                       fallback_channel=None, forced_short=None):
+    label = channel_label or fallback_channel or "channel"
+    short_flag = is_short if forced_short is None else bool(forced_short)
 
+    if isinstance(raw_or_entries, str):
+        entries = []
+        for line in raw_or_entries.splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                obj = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(obj, dict):
+                entries.append(obj)
+    else:
+        entries = list(raw_or_entries or [])
+
+    rows = []
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        vid = (entry.get("id") or "").strip()
+        title = (entry.get("title") or "").strip()
+        url = (entry.get("webpage_url") or entry.get("url") or "").strip()
+        if url and not url.startswith("http") and vid:
+            url = f"https://www.youtube.com/shorts/{vid}" if short_flag else f"https://www.youtube.com/watch?v={vid}"
+        if not url and vid:
+            url = f"https://www.youtube.com/shorts/{vid}" if short_flag else f"https://www.youtube.com/watch?v={vid}"
+        if not title and not url:
+            continue
+        if title in ("[Private video]", "[Deleted video]") and not entry.get("duration"):
+            continue
+        if entry.get("_type") in ("playlist", "multi_playlist") and not vid:
+            continue
+
+        raw_views = entry.get("view_count")
+        try:
+            views = int(raw_views) if raw_views is not None else 0
+        except (TypeError, ValueError):
+            views = 0
+
+        raw_duration = entry.get("duration")
+        try:
+            duration = int(float(raw_duration)) if raw_duration is not None else (45 if short_flag else 0)
+        except (TypeError, ValueError):
+            duration = 45 if short_flag else 0
+
+        channel = (entry.get("channel") or entry.get("uploader") or label).strip()
+        rows.append({
+            "channel": channel,
+            "title": title or vid,
+            "views": views,
+            "view_count_missing": raw_views is None,
+            "url": url,
+            "duration": duration,
+            "is_short": bool(short_flag or "/shorts/" in url),
+        })
+    return rows
 
 def fetch_channel(targets, limit=25, tabs=("videos",), runner=subprocess.run):
     ytdlp = require_ytdlp()

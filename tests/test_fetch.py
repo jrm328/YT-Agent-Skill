@@ -82,6 +82,31 @@ class TestFetchHelper(unittest.TestCase):
         top = fetch_mod.extract_comments(info, limit=2)
         self.assertEqual([c["id"] for c in top], ["c3", "c2"])
 
+    def test_parse_flat_entries_preserves_shorts_with_missing_view_count(self):
+        entries = [
+            {
+                "id": "HGKKQiI3AVc",
+                "title": "Hidden Supercar Cyberpunk 2077's take on the Batmobile",
+                "url": "https://www.youtube.com/shorts/HGKKQiI3AVc",
+                "view_count": None,
+                "duration": None,
+            },
+            {
+                "id": "8oxA_BXavY0",
+                "title": "Pushing My Luck With the NCPD in Cyberpunk 2077",
+                "url": "https://www.youtube.com/watch?v=8oxA_BXavY0",
+                "view_count": 35,
+                "duration": 376,
+            },
+        ]
+        rows = fetch_mod.parse_flat_entries(entries, "ItsJustJoeGames", is_short=True)
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[0]["views"], 0)
+        self.assertTrue(rows[0]["view_count_missing"])
+        self.assertTrue(rows[0]["is_short"])
+        self.assertEqual(rows[1]["views"], 35)
+        self.assertFalse(rows[1]["view_count_missing"])
+
 
 if __name__ == "__main__":
     unittest.main()
